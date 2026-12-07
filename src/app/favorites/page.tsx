@@ -1,6 +1,7 @@
 'use client';
 import { useFavorites } from '../hooks/useFavorites';
 import Link from 'next/link';
+import RecommendationSection from '../components/RecommendationSection';
 
 export default function Favorites() {
   const { favorites, removeFavorite } = useFavorites();
@@ -20,6 +21,7 @@ export default function Favorites() {
       </div>
 
       <div style={{ maxWidth: '700px', margin: '0 auto', padding: '1.5rem 1rem' }}>
+        <RecommendationSection />
         {favorites.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '4rem 1rem' }}>
             <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🗺️</div>

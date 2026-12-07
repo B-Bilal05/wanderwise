@@ -3,14 +3,15 @@ import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useFavorites } from './hooks/useFavorites';
+import { useUserProfile } from './hooks/useUserProfile';
+import RecommendationSection from './components/RecommendationSection';
 import { useLang, LANGUAGES } from './context/LanguageContext';
 
 const Weather = dynamic(() => import('./components/Weather'), { ssr: false });
 const MapView = dynamic(() => import('./components/MapView'), { ssr: false });
 
 const POPULAR = ['Tokyo', 'Marrakech', 'Rome', 'Bangkok', 'New York', 'Dubai'];
-const TABS = ['overview', 'places', 'budget', 'tips', 'ai'] as const;
-type Tab = typeof TABS[number];
+type Tab = 'overview' | 'places' | 'budget' | 'tips' | 'ai';
 
 interface Place { name: string; description: string; category: string; entryFee: string; duration: string; lat?: number; lng?: number; }
 interface BudgetTier { daily: number; hotel: number; food: number; transport: number; }
@@ -32,11 +33,14 @@ function HomeContent() {
   const [data, setData] = useState<DestData | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>('overview');
+  const [lastDestination, setLastDestination] = useState('');
   const [showLangMenu, setShowLangMenu] = useState(false);
   const { addFavorite, removeFavorite, isFavorite } = useFavorites();
+  const { recordAction } = useUserProfile();
 
-  const search = async (dest: string, forceLang?: string) => {
+  const search = async (dest: string, forceLang?: string, trackView = true) => {
     if (!dest.trim()) return;
+    setLastDestination(dest);
     setLoading(true); setError(''); setData(null);
     try {
       const res = await fetch('/api/destination', {
@@ -45,20 +49,30 @@ function HomeContent() {
         body: JSON.stringify({ destination: dest, lang: forceLang || apiLang }),
       });
       if (!res.ok) throw new Error('API error');
-      setData(await res.json()); setTab('overview');
+      const result: DestData = await res.json();
+      setData(result); setTab('overview');
+      if (trackView) recordAction(result.city, 'view');
     } catch { setError(t.error); }
     finally { setLoading(false); }
   };
 
   useEffect(() => {
     const city = searchParams.get('city');
-    if (city) { setQuery(city); search(city); }
+    if (city) {
+      const timer = window.setTimeout(() => { setQuery(city); search(city); }, 0);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
   }, [searchParams]);
 
   // Re-fetch when language changes and we have a destination
   useEffect(() => {
-    if (data && query) search(query);
-  }, [lang]);
+    if (lastDestination) {
+      const timer = window.setTimeout(() => search(lastDestination, undefined, false), 0);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [lang, lastDestination]);
 
   const toggleFavorite = () => {
     if (!data) return;
@@ -136,6 +150,7 @@ function HomeContent() {
       </div>
 
       <div style={{ maxWidth: '760px', margin: '-1.5rem auto 0', padding: '0 1rem 3rem', position: 'relative', zIndex: 10 }}>
+        <RecommendationSection />
         {loading && (
           <div style={{ textAlign: 'center', padding: '4rem', background: '#fff', borderRadius: '16px', boxShadow: '0 4px 24px rgba(0,0,0,0.08)' }}>
             <div style={{ width: '40px', height: '40px', border: '3px solid #e2e8f0', borderTopColor: '#d4af37', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 1rem' }} />
