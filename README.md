@@ -1,12 +1,6 @@
-# 🌍 WanderWise — AI Travel Advisor
 
 > Application web full-stack de conseils de voyage intelligente, propulsée par l'IA.
 
-![Next.js](https://img.shields.io/badge/Next.js-14-black?style=flat-square&logo=next.js)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?style=flat-square&logo=typescript)
-![Groq](https://img.shields.io/badge/Groq-Llama_3.3_70B-orange?style=flat-square)
-![Leaflet](https://img.shields.io/badge/Leaflet-OpenStreetMap-green?style=flat-square)
-![Vercel](https://img.shields.io/badge/Deploy-Vercel-black?style=flat-square&logo=vercel)
 
 ---
 
@@ -24,17 +18,18 @@
 | 🗺️ **Carte interactive** | Leaflet + OpenStreetMap avec marqueurs GPS |
 | 🌤️ **Météo temps réel** | Température, humidité, vent via OpenWeatherMap |
 | ❤️ **Favoris** | Sauvegarde locale des destinations préférées |
+| 🤝 **Pour toi** | Recommandations basées sur 36 destinations et tes interactions récentes |
 | 🌐 **Multilingue** | 8 langues avec support RTL (arabe, hébreu) |
 
 ---
 
-## 🛠️  Stack Technique
+## 🛠️ Stack Technique
 
-- **Frontend** : Next.js 14 (App Router), TypeScript, Tailwind CSS
+- **Frontend** : Next.js 16 (App Router), TypeScript, Tailwind CSS
 - **IA** : Groq API — Llama 3.3 70B (gratuit)
 - **Carte** : Leaflet.js + React-Leaflet + OpenStreetMap
 - **Météo** : OpenWeatherMap API
-- **Stockage** : localStorage (favoris, checklist bagages)
+- **Stockage** : localStorage (favoris, checklist bagages, historique de recommandations)
 - **Déploiement** : Vercel
 
 ---
@@ -42,73 +37,29 @@
 ## 🚀 Installation & Lancement
 
 ### Prérequis
-- Node.js 18+
+- Node.js 20.9+
 - Compte [Groq](https://console.groq.com) (gratuit)
 - Compte [OpenWeatherMap](https://openweathermap.org/api) (gratuit)
 
+Copie `.env.example` vers `.env.local`, puis remplace les valeurs d'exemple par tes propres clés :
+
+```env
+GROQ_API_KEY=your_groq_api_key
+OPENWEATHER_API_KEY=your_openweathermap_api_key
+OPENAI_API_KEY=your_openai_api_key
+```
+
+La clé météo est utilisée uniquement par la route serveur `/api/weather`.
+
 ### 1. Cloner le projet
-```bash
-git clone https://github.com/B-Bilal05/wanderwise.git
-cd wanderwise
-Installer les dépendances
-npm install
-[200~3. Configurer les variables d'environnement
-bash
 
-cp .env.example .env.local
+## Protection des API IA
 
-Remplir .env.local :
-env
+Les routes IA valident les entrées, limitent les corps JSON à 32 Ko et autorisent
+10 requêtes par minute et par adresse IP pour chaque route. Les appels Groq ont
+un timeout de 20 secondes et ne sont pas relancés automatiquement.
 
-GROQ_API_KEY=gsk_votre_cle_groq
-NEXT_PUBLIC_OPENWEATHER_KEY=votre_cle_meteo
+Le limiteur actuel conserve son état en mémoire du processus. Pour un déploiement
+serverless ou multi-instance, remplace-le par un stockage partagé avant la mise
+en production, sinon les limites ne seront pas globales.
 
-4. Lancer en développement
-bash
-
-npm run dev
-
-Ouvrir http://localhost:3000
-📁 Structure du Projet
-text
-
-wanderwise/
-├── src/app/
-│   ├── page.tsx
-│   ├── compare/
-│   ├── favorites/
-│   ├── budget-planner/
-│   ├── itinerary/
-│   ├── packer/
-│   ├── safety/
-│   ├── chatbot/
-│   ├── api/
-│   ├── components/
-│   └── context/
-├── public/
-├── package.json
-└── README.md
-
-🌐 Pages de l'Application
-RouteDescription
-/Recherche et fiche destination
-/compareComparateur de 2 villes
-/favoritesDestinations sauvegardées
-/budget-plannerPlanificateur de budget
-/itineraryGénérateur d'itinéraire
-/packerListe de bagages IA
-/safetySécurité & santé
-/chatbotAssistant de voyage
-
-🔑 Variables d'Environnement
-VariableDescription
-GROQ_API_KEYClé API Groq (serveur)
-NEXT_PUBLIC_OPENWEATHER_KEYClé OpenWeatherMap (client)
-
-👤 Auteur
-
-Bilal BOUKAICH – GitHub
-
-📄 Licence
-
-Libre d'utilisation pour un usage pédagogique.

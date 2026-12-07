@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 
 interface Category { name: string; icon: string; items: string[]; }
@@ -18,15 +18,15 @@ export default function PackerPage() {
   });
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<PackerData | null>(null);
-  const [checked, setChecked] = useState<CheckedState>({});
+  const [checked, setChecked] = useState<CheckedState>(() => {
+    if (typeof window === 'undefined') return {};
+    try {
+      const saved = window.localStorage.getItem(`packer-${form.city.trim().toLowerCase()}`);
+      return saved ? JSON.parse(saved) as CheckedState : {};
+    } catch { return {}; }
+  });
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
-
-  // Charger depuis localStorage
-  useEffect(() => {
-    const saved = localStorage.getItem(`packer-${form.city}`);
-    if (saved) setChecked(JSON.parse(saved));
-  }, [data]);
 
   const toggleAct = (a: string) => setForm(f => ({
     ...f, activities: f.activities.includes(a) ? f.activities.filter(x => x !== a) : [...f.activities, a]
@@ -41,23 +41,39 @@ export default function PackerPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...form, activities: form.activities.join(', ') || 'Tourisme général' }),
       });
-      const json = await res.json();
-      setData(json);
+      const json: unknown = await res.json();
+      if (!res.ok || !json || typeof json !== 'object' || !('categories' in json) || !Array.isArray(json.categories) || !('tips' in json) || !Array.isArray(json.tips)) {
+        throw new Error('Invalid packer response');
+      }
+      const packerData = json as PackerData;
+      setData(packerData);
       // Init checked state
       const init: CheckedState = {};
-      json.categories.forEach((c: Category) => {
+      packerData.categories.forEach((c: Category) => {
         init[c.name] = {};
         c.items.forEach((item: string) => init[c.name][item] = false);
       });
       setChecked(init);
-    } catch { setError('Erreur. Réessaie.'); }
+    } catch { setError('Impossible de générer la liste. Vérifie ta connexion et réessaie.'); }
     finally { setLoading(false); }
   };
 
   const toggle = (cat: string, item: string) => {
     const updated = { ...checked, [cat]: { ...checked[cat], [item]: !checked[cat]?.[item] } };
     setChecked(updated);
-    localStorage.setItem(`packer-${form.city}`, JSON.stringify(updated));
+    try { window.localStorage.setItem(`packer-${form.city.trim().toLowerCase()}`, JSON.stringify(updated)); }
+    catch { setError('La liste est cochée, mais le navigateur ne peut pas la sauvegarder.'); }
+  };
+
+  const resetChecklist = () => {
+    if (!data) return;
+    const initial: CheckedState = {};
+    data.categories.forEach(category => {
+      initial[category.name] = Object.fromEntries(category.items.map(item => [item, false]));
+    });
+    setChecked(initial);
+    try { window.localStorage.removeItem(`packer-${form.city.trim().toLowerCase()}`); }
+    catch { setError('La liste a été réinitialisée pour cette session.'); }
   };
 
   const totalItems = data?.categories.reduce((s, c) => s + c.items.length, 0) || 0;
@@ -98,7 +114,7 @@ export default function PackerPage() {
         <div style={{ display: 'inline-block', background: 'rgba(212,175,55,0.12)', border: '1px solid rgba(212,175,55,0.35)', color: '#d4af37', fontSize: '10px', letterSpacing: '3px', textTransform: 'uppercase', padding: '5px 16px', borderRadius: '20px', marginBottom: '1rem' }}>
           Packer AI
         </div>
-        <h1 style={{ color: '#fff', fontSize: '2rem', fontWeight: 800, marginBottom: '.5rem' }}>Ta valise, préparée par l'IA 🧳</h1>
+        <h1 style={{ color: '#fff', fontSize: '2rem', fontWeight: 800, marginBottom: '.5rem' }}>Ta valise, préparée par l&apos;IA 🧳</h1>
         <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '13px' }}>Liste de bagages personnalisée selon ta destination, météo et activités</p>
       </div>
 
@@ -208,10 +224,16 @@ export default function PackerPage() {
                     {form.weather} · {form.temp}°C · {form.season} · {form.budgetLevel}
                   </p>
                 </div>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button onClick={resetChecklist}
+                  style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.25)', color: '#fff', borderRadius: '10px', padding: '8px 16px', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}>
+                  ↺ Réinitialiser
+                </button>
                 <button onClick={copyText}
                   style={{ background: copied ? '#4ade80' : 'rgba(212,175,55,0.2)', border: '1px solid rgba(212,175,55,0.4)', color: copied ? '#0a1628' : '#d4af37', borderRadius: '10px', padding: '8px 16px', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}>
                   {copied ? '✅ Copié !' : '📋 Copier la liste'}
                 </button>
+                </div>
               </div>
 
               {/* BARRE DE PROGRESSION */}
@@ -259,7 +281,7 @@ export default function PackerPage() {
 
             {/* ASTUCES */}
             <div style={{ background: 'linear-gradient(135deg,rgba(10,22,40,0.04),rgba(212,175,55,0.07))', border: '1px solid rgba(212,175,55,0.25)', borderRadius: '16px', padding: '1.2rem' }}>
-              <div style={{ fontSize: '10px', color: '#d4af37', textTransform: 'uppercase', letterSpacing: '1.5px', fontWeight: 700, marginBottom: '10px' }}>💡 Astuces de l'IA</div>
+              <div style={{ fontSize: '10px', color: '#d4af37', textTransform: 'uppercase', letterSpacing: '1.5px', fontWeight: 700, marginBottom: '10px' }}>💡 Astuces de l&apos;IA</div>
               {data.tips.map((tip, i) => (
                 <div key={i} style={{ display: 'flex', gap: '8px', marginBottom: '8px', fontSize: '13px', color: '#475569', lineHeight: 1.6 }}>
                   <span style={{ color: '#d4af37', flexShrink: 0 }}>→</span> {tip}

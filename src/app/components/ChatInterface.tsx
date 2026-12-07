@@ -29,6 +29,15 @@ export default function ChatInterface() {
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
     setIsLoading(true);
+    const recentHistory = [...messages, userMessage].slice(-20);
+    let historyCharacters = 0;
+    const history: typeof recentHistory = [];
+    for (let index = recentHistory.length - 1; index >= 0; index -= 1) {
+      const message = recentHistory[index];
+      if (historyCharacters + message.content.length > 12_000) break;
+      history.unshift(message);
+      historyCharacters += message.content.length;
+    }
 
     try {
       setError("");
@@ -38,7 +47,7 @@ export default function ChatInterface() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           preferences: {}, // Pour des fonctionnalités futures
-          history: [...messages, userMessage], // On envoie tout l'historique
+          history,
         }),
       });
 
@@ -137,7 +146,7 @@ export default function ChatInterface() {
         {isLoading && (
           <div className="flex justify-start">
             <div className="bg-gray-100 rounded-lg p-3">
-              <span>🤔 L'assistant réfléchit...</span>
+              <span>🤔 L&apos;assistant réfléchit...</span>
             </div>
           </div>
         )}
@@ -156,6 +165,7 @@ export default function ChatInterface() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
+            maxLength={4000}
             placeholder="Ex : Je veux un voyage en Europe en octobre avec un budget de 1500 €..."
             className="min-h-[96px] w-full resize-none rounded-3xl border border-slate-300 bg-white px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
             disabled={isLoading}

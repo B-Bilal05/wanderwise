@@ -136,7 +136,18 @@ const LanguageContext = createContext<LanguageContextType>({
 });
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>('en');
+  const [lang, setLangState] = useState<Lang>(() => {
+    if (typeof window === 'undefined') return 'en';
+    try {
+      const saved = window.localStorage.getItem('wanderwise-language');
+      return LANGUAGES.find(language => language.code === saved)?.code ?? 'en';
+    } catch { return 'en'; }
+  });
+  const setLang = (next: Lang) => {
+    setLangState(next);
+    try { window.localStorage.setItem('wanderwise-language', next); }
+    catch { /* Language selection remains available for this session. */ }
+  };
   const current = LANGUAGES.find(l => l.code === lang)!;
   return (
     <LanguageContext.Provider value={{ lang, setLang, t: UI[lang], dir: current.dir, apiLang: current.apiName }}>

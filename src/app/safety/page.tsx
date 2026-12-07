@@ -131,6 +131,11 @@ export default function SafetyPage() {
         {data && (
           <>
             {/* NIVEAU DE RISQUE */}
+            <div role="note" style={{ background: '#fffbeb', border: '1px solid #fcd34d', color: '#78350f', borderRadius: '10px', padding: '12px 14px', marginBottom: '1rem', fontSize: '12px', lineHeight: 1.6 }}>
+              Ces informations sont générées par IA et peuvent être inexactes ou obsolètes. Vérifie les vaccins et consignes auprès d’un professionnel de santé et des autorités officielles. En urgence, contacte les services locaux. Mise à jour : 7 décembre 2026.
+              {' '}<a href="https://www.who.int/travel-advice" target="_blank" rel="noreferrer">OMS — conseils aux voyageurs</a>
+              {' '}· <a href="https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories.html/" target="_blank" rel="noreferrer">Conseils aux voyageurs (États-Unis)</a>
+            </div>
             <div style={{ background: riskBg, borderRadius: '20px', padding: '1.5rem', marginBottom: '1.2rem', color: '#fff' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
                 <div>
@@ -193,7 +198,7 @@ export default function SafetyPage() {
 
             {/* NUMÉROS D'URGENCE */}
             <div style={{ ...s.card, border: '1px solid #fecaca' }}>
-              <div style={{ fontSize: '11px', color: '#dc2626', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 700, marginBottom: '12px' }}>📞 Numéros d'Urgence — {form.city}</div>
+              <div style={{ fontSize: '11px', color: '#dc2626', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 700, marginBottom: '12px' }}>📞 Numéros d&apos;Urgence — {form.city}</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: '10px' }}>
                 {[['🚔 Police', data.emergencyNumbers.police], ['🚑 Ambulance', data.emergencyNumbers.ambulance], ['🚒 Pompiers', data.emergencyNumbers.pompiers], ['🆘 Urgences', data.emergencyNumbers.urgences]].map(([label, num]) => (
                   <div key={label} style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '12px', padding: '12px', textAlign: 'center' }}>

@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
+import { useUserProfile } from '../hooks/useUserProfile';
 
 const MapView = dynamic(() => import('../components/MapView'), { ssr: false });
 
@@ -39,6 +40,7 @@ export default function ItineraryPage() {
   const [plan, setPlan] = useState<Itinerary | null>(null);
   const [activeDay, setActiveDay] = useState(0);
   const [error, setError] = useState('');
+  const { recordAction } = useUserProfile();
 
   const toggleInterest = (i: string) => setForm(f => ({
     ...f, interests: f.interests.includes(i) ? f.interests.filter(x => x !== i) : [...f.interests, i]
@@ -57,6 +59,7 @@ export default function ItineraryPage() {
       if (!res.ok) throw new Error('API error');
       const data = await res.json();
       setPlan(data); setActiveDay(0);
+      recordAction(data.city || form.city, 'itinerary');
     } catch { setError('Erreur de génération. Réessaie.'); }
     finally { setLoading(false); }
   };
@@ -93,11 +96,11 @@ export default function ItineraryPage() {
 
       {/* HERO */}
       <div style={{ background: 'linear-gradient(135deg,#0a1628,#1a3a5c)', padding: '2.5rem 1.5rem', textAlign: 'center' }}>
-        <div style={{ display: 'inline-block', background: 'rgba(212,175,55,0.12)', border: '1px solid rgba(212,175,55,0.35)', color: '#d4af37', fontSize: '10px', letterSpacing: '3px', textTransform: 'uppercase', padding: '5px 16px', borderRadius: '20px', marginBottom: '1rem' }}>
-          Planificateur d'itinéraire IA
+          <div style={{ display: 'inline-block', background: 'rgba(212,175,55,0.12)', border: '1px solid rgba(212,175,55,0.35)', color: '#d4af37', fontSize: '10px', letterSpacing: '3px', textTransform: 'uppercase', padding: '5px 16px', borderRadius: '20px', marginBottom: '1rem' }}>
+            Planificateur d&apos;itinéraire IA
         </div>
         <h1 style={{ color: '#fff', fontSize: '2rem', fontWeight: 800, marginBottom: '.5rem' }}>Ton voyage, jour par jour 🗓️</h1>
-        <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '13px' }}>L'IA génère un planning complet personnalisé selon tes envies</p>
+        <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '13px' }}>L&apos;IA génère un planning complet personnalisé selon tes envies</p>
       </div>
 
       <div style={{ maxWidth: '900px', margin: '-1rem auto 0', padding: '0 1rem 3rem', position: 'relative', zIndex: 10 }}>
@@ -133,7 +136,7 @@ export default function ItineraryPage() {
             </div>
 
             <div style={{ marginBottom: '1.5rem' }}>
-              <label style={s.label}>🎯 Centres d'intérêt (choisir au moins 1)</label>
+              <label style={s.label}>🎯 Centres d&apos;intérêt (choisir au moins 1)</label>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 {INTERESTS.map(i => (
                   <button key={i} onClick={() => toggleInterest(i)}
@@ -154,7 +157,7 @@ export default function ItineraryPage() {
         {loading && (
           <div style={{ textAlign: 'center', padding: '4rem', background: '#fff', borderRadius: '16px', boxShadow: '0 4px 24px rgba(0,0,0,0.08)' }}>
             <div style={{ width: '40px', height: '40px', border: '3px solid #e2e8f0', borderTopColor: '#d4af37', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 1rem' }} />
-            <p style={{ color: '#64748b', fontSize: '14px' }}>L'IA prépare votre itinéraire pour <strong>{form.city}</strong>...</p>
+            <p style={{ color: '#64748b', fontSize: '14px' }}>L&apos;IA prépare votre itinéraire pour <strong>{form.city}</strong>...</p>
             <p style={{ color: '#94a3b8', fontSize: '12px', marginTop: '8px' }}>Cela peut prendre 10-15 secondes</p>
             <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
           </div>

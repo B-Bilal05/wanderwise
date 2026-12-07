@@ -14,6 +14,55 @@ interface CompareData {
   verdict: { winner: string; reason: string; budgetWinner: string; safetyWinner: string; cultureWinner: string; };
 }
 
+function CityCard({ city, won }: { city: CityData; won: boolean }) {
+  return (
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{
+          background: won ? 'linear-gradient(135deg,#0a1628,#1a3a5c)' : '#fff',
+          border: won ? '2px solid #d4af37' : '1px solid #e2e8f0',
+          borderRadius: '14px', padding: '1.5rem', position: 'relative',
+          color: won ? '#fff' : '#0f172a'
+        }}>
+          {won && (
+            <div style={{ position: 'absolute', top: '-12px', left: '50%', transform: 'translateX(-50%)', background: '#d4af37', color: '#0a1628', fontSize: '10px', fontWeight: 700, padding: '3px 12px', borderRadius: '20px', letterSpacing: '1px', whiteSpace: 'nowrap' }}>
+              ★ RECOMMANDÉ
+            </div>
+          )}
+          <div style={{ textAlign: 'center', marginBottom: '1rem' }}>
+            <div style={{ fontSize: '2.5rem', marginBottom: '6px' }}>{city.flag}</div>
+            <div style={{ fontSize: '1.3rem', fontWeight: 700 }}>{city.name}</div>
+            <div style={{ fontSize: '12px', opacity: 0.6 }}>{city.country}</div>
+            <div style={{ fontSize: '1.8rem', fontWeight: 700, color: won ? '#d4af37' : '#0a1628', margin: '8px 0 2px' }}>{city.rating}<span style={{ fontSize: '12px', fontWeight: 400, opacity: 0.6 }}>/10</span></div>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '1rem' }}>
+            {[['Budget/jour', `$${city.budgetPerDay}`], ['Langue', city.language], ['Sécurité', city.safety], ['Meilleure saison', city.bestSeason]].map(([label, value]) => (
+              <div key={label} style={{ background: won ? 'rgba(255,255,255,0.08)' : '#f8fafc', borderRadius: '8px', padding: '8px 10px' }}>
+                <div style={{ fontSize: '10px', opacity: 0.5, marginBottom: '2px' }}>{label}</div>
+                <div style={{ fontSize: '12px', fontWeight: 600 }}>{value}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{ marginBottom: '1rem' }}>
+            <div style={{ fontSize: '11px', opacity: 0.5, textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>Points forts</div>
+            {city.highlights.map(item => <div key={item} style={{ fontSize: '12px', padding: '3px 0', display: 'flex', alignItems: 'center', gap: '6px' }}><span style={{ color: '#d4af37' }}>★</span> {item}</div>)}
+          </div>
+          <div style={{ marginBottom: '1rem' }}>
+            <div style={{ fontSize: '11px', opacity: 0.5, textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>Avantages</div>
+            {city.pros.map(item => <div key={item} style={{ fontSize: '12px', padding: '3px 0', display: 'flex', alignItems: 'flex-start', gap: '6px' }}><span style={{ color: '#4ade80', flexShrink: 0 }}>✓</span> {item}</div>)}
+          </div>
+          <div style={{ marginBottom: '1rem' }}>
+            <div style={{ fontSize: '11px', opacity: 0.5, textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>Inconvénients</div>
+            {city.cons.map(item => <div key={item} style={{ fontSize: '12px', padding: '3px 0', display: 'flex', alignItems: 'flex-start', gap: '6px' }}><span style={{ color: '#f87171', flexShrink: 0 }}>✗</span> {item}</div>)}
+          </div>
+          <div style={{ background: won ? 'rgba(212,175,55,0.15)' : '#f0f9ff', borderRadius: '8px', padding: '8px 10px' }}>
+            <div style={{ fontSize: '10px', opacity: 0.5, marginBottom: '2px' }}>Idéal pour</div>
+            <div style={{ fontSize: '12px', fontWeight: 500 }}>{city.idealFor}</div>
+          </div>
+        </div>
+      </div>
+  );
+}
+
 export default function Compare() {
   const [city1, setCity1] = useState('');
   const [city2, setCity2] = useState('');
@@ -39,73 +88,6 @@ export default function Compare() {
 
   const isWinner = (cityName: string, field: 'winner' | 'budgetWinner' | 'safetyWinner' | 'cultureWinner') =>
     data?.verdict[field]?.toLowerCase().includes(cityName.toLowerCase());
-
-  const CityCard = ({ city, side }: { city: CityData; side: 'left' | 'right' }) => {
-    const won = isWinner(city.name, 'winner');
-    return (
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{
-          background: won ? 'linear-gradient(135deg,#0a1628,#1a3a5c)' : '#fff',
-          border: won ? '2px solid #d4af37' : '1px solid #e2e8f0',
-          borderRadius: '14px', padding: '1.5rem', position: 'relative',
-          color: won ? '#fff' : '#0f172a'
-        }}>
-          {won && (
-            <div style={{ position: 'absolute', top: '-12px', left: '50%', transform: 'translateX(-50%)', background: '#d4af37', color: '#0a1628', fontSize: '10px', fontWeight: 700, padding: '3px 12px', borderRadius: '20px', letterSpacing: '1px', whiteSpace: 'nowrap' }}>
-              ★ RECOMMANDÉ
-            </div>
-          )}
-          <div style={{ textAlign: 'center', marginBottom: '1rem' }}>
-            <div style={{ fontSize: '2.5rem', marginBottom: '6px' }}>{city.flag}</div>
-            <div style={{ fontSize: '1.3rem', fontWeight: 700 }}>{city.name}</div>
-            <div style={{ fontSize: '12px', opacity: 0.6 }}>{city.country}</div>
-            <div style={{ fontSize: '1.8rem', fontWeight: 700, color: won ? '#d4af37' : '#0a1628', margin: '8px 0 2px' }}>{city.rating}<span style={{ fontSize: '12px', fontWeight: 400, opacity: 0.6 }}>/10</span></div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '1rem' }}>
-            {[['Budget/jour', `$${city.budgetPerDay}`], ['Langue', city.language], ['Sécurité', city.safety], ['Meilleure saison', city.bestSeason]].map(([l, v]) => (
-              <div key={l} style={{ background: won ? 'rgba(255,255,255,0.08)' : '#f8fafc', borderRadius: '8px', padding: '8px 10px' }}>
-                <div style={{ fontSize: '10px', opacity: 0.5, marginBottom: '2px' }}>{l}</div>
-                <div style={{ fontSize: '12px', fontWeight: 600 }}>{v}</div>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ marginBottom: '1rem' }}>
-            <div style={{ fontSize: '11px', opacity: 0.5, textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>Points forts</div>
-            {city.highlights.map(h => (
-              <div key={h} style={{ fontSize: '12px', padding: '3px 0', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ color: '#d4af37' }}>★</span> {h}
-              </div>
-            ))}
-          </div>
-
-          <div style={{ marginBottom: '1rem' }}>
-            <div style={{ fontSize: '11px', opacity: 0.5, textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>Avantages</div>
-            {city.pros.map(p => (
-              <div key={p} style={{ fontSize: '12px', padding: '3px 0', display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
-                <span style={{ color: '#4ade80', flexShrink: 0 }}>✓</span> {p}
-              </div>
-            ))}
-          </div>
-
-          <div style={{ marginBottom: '1rem' }}>
-            <div style={{ fontSize: '11px', opacity: 0.5, textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>Inconvénients</div>
-            {city.cons.map(c => (
-              <div key={c} style={{ fontSize: '12px', padding: '3px 0', display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
-                <span style={{ color: '#f87171', flexShrink: 0 }}>✗</span> {c}
-              </div>
-            ))}
-          </div>
-
-          <div style={{ background: won ? 'rgba(212,175,55,0.15)' : '#f0f9ff', borderRadius: '8px', padding: '8px 10px' }}>
-            <div style={{ fontSize: '10px', opacity: 0.5, marginBottom: '2px' }}>Idéal pour</div>
-            <div style={{ fontSize: '12px', fontWeight: 500 }}>{city.idealFor}</div>
-          </div>
-        </div>
-      </div>
-    );
-  };
 
   return (
     <div style={{ fontFamily: 'system-ui, sans-serif', minHeight: '100vh', background: '#f8fafc' }}>
@@ -177,8 +159,8 @@ export default function Compare() {
 
             {/* Cards */}
             <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
-              <CityCard city={data.city1} side="left" />
-              <CityCard city={data.city2} side="right" />
+              <CityCard city={data.city1} won={Boolean(isWinner(data.city1.name, 'winner'))} />
+              <CityCard city={data.city2} won={Boolean(isWinner(data.city2.name, 'winner'))} />
             </div>
           </>
         )}

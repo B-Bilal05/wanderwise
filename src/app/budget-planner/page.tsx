@@ -202,7 +202,7 @@ export default function BudgetPlanner() {
 
           {/* HÉBERGEMENT */}
           <div style={s.card}>
-            <div style={{fontSize:'11px',color:'#64748b',textTransform:'uppercase',letterSpacing:'1px',marginBottom:'10px',fontWeight:600}}>🏨 Options d'hébergement — par nuit</div>
+            <div style={{fontSize:'11px',color:'#64748b',textTransform:'uppercase',letterSpacing:'1px',marginBottom:'10px',fontWeight:600}}>🏨 Options d&apos;hébergement — par nuit</div>
             <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(110px,1fr))',gap:'8px',marginBottom:'8px'}}>
               {[['🛏 Auberge',plan.accommodation.hostel,'Hostel'],['🏩 Budget',plan.accommodation.budgetHotel,'Budget Hotel'],['🏨 Confort',plan.accommodation.midHotel,'Mid-range Hotel'],['💎 Luxe',plan.accommodation.luxuryHotel,'Luxury Hotel'],['🏠 Airbnb',plan.accommodation.airbnb,'Airbnb']].map(([label,price,type])=>(
                 <div key={type as string} style={{background:form.accommodation===type?'#0a1628':'#f8fafc',border:`1px solid ${form.accommodation===type?'#d4af37':'#e2e8f0'}`,borderRadius:'10px',padding:'10px',textAlign:'center'}}>
