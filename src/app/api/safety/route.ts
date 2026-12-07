@@ -1,10 +1,12 @@
-import Groq from "groq-sdk";
 import { NextResponse } from "next/server";
-
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+import { groq } from "../_lib/groq";
+import { parseRequestBody, safetyRequestSchema } from "../_lib/request";
+import { invalidAiResponse, parseAiJson, safetyResponseSchema } from "../_lib/ai-response";
 
 export async function POST(req: Request) {
-  const { city, country, season, activities } = await req.json();
+  const parsed = await parseRequestBody(req, safetyRequestSchema);
+  if ("response" in parsed) return parsed.response;
+  const { city, country, season, activities } = parsed.data;
 
   const prompt = `Tu es un expert en sécurité et santé voyage.
 Pour ${city}, ${country}, en ${season}, activités: ${activities}.
@@ -22,13 +24,9 @@ Toutes les infos doivent être spécifiques à ${city}, ${country}.`;
       temperature: 0.2,
     });
 
-    let text = completion.choices[0].message.content!
-      .replace(/```json|```/g, "").trim();
-    const start = text.indexOf('{');
-    const end = text.lastIndexOf('}');
-    if (start !== -1 && end !== -1) text = text.slice(start, end + 1);
-
-    return NextResponse.json(JSON.parse(text));
+    const result = parseAiJson(completion.choices[0].message.content, safetyResponseSchema);
+    if (!result.success) return invalidAiResponse();
+    return NextResponse.json(result.data);
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Failed" }, { status: 500 });

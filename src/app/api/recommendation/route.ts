@@ -1,10 +1,14 @@
-import Groq from "groq-sdk";
 import { NextResponse } from "next/server";
+import { groq } from "../_lib/groq";
+import { parseRequestBody, recommendationRequestSchema } from "../_lib/request";
+import { z } from "zod";
 
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+const chatResponseSchema = z.object({ reply: z.string().trim().min(1).max(8_000) });
 
 export async function POST(req: Request) {
-  const { history } = await req.json();
+  const parsed = await parseRequestBody(req, recommendationRequestSchema);
+  if ("response" in parsed) return parsed.response;
+  const { history } = parsed.data;
 
   try {
     const completion = await groq.chat.completions.create({
@@ -30,7 +34,9 @@ Tu utilises des emojis pour rendre tes réponses plus vivantes.`,
     });
 
     const reply = completion.choices[0].message.content || "Je n'ai pas pu générer de réponse.";
-    return NextResponse.json({ reply });
+    const result = chatResponseSchema.safeParse({ reply });
+    if (!result.success) return NextResponse.json({ error: "Réponse IA invalide. Réessaie." }, { status: 502 });
+    return NextResponse.json(result.data);
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Erreur serveur. Réessaie." }, { status: 500 });

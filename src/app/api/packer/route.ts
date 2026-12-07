@@ -1,10 +1,12 @@
-import Groq from "groq-sdk";
 import { NextResponse } from "next/server";
-
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+import { groq } from "../_lib/groq";
+import { packerRequestSchema, parseRequestBody } from "../_lib/request";
+import { invalidAiResponse, packerResponseSchema, parseAiJson } from "../_lib/ai-response";
 
 export async function POST(req: Request) {
-  const { city, country, days, weather, temp, season, activities, budgetLevel, gender } = await req.json();
+  const parsed = await parseRequestBody(req, packerRequestSchema);
+  if ("response" in parsed) return parsed.response;
+  const { city, country, days, weather, temp, season, activities, budgetLevel, gender } = parsed.data;
 
   const prompt = `Tu es un expert en préparation de voyage.
 Destination : ${city} (${country}), saison : ${season}, météo : ${weather}, température : ${temp}°C.
@@ -23,13 +25,9 @@ Règles: 6-10 items par catégorie, items concrets et courts (max 30 chars), 3-4
       temperature: 0.3,
     });
 
-    let text = completion.choices[0].message.content!
-      .replace(/```json|```/g, "").trim();
-    const start = text.indexOf('{');
-    const end = text.lastIndexOf('}');
-    if (start !== -1 && end !== -1) text = text.slice(start, end + 1);
-
-    return NextResponse.json(JSON.parse(text));
+    const result = parseAiJson(completion.choices[0].message.content, packerResponseSchema);
+    if (!result.success) return invalidAiResponse();
+    return NextResponse.json(result.data);
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Failed" }, { status: 500 });

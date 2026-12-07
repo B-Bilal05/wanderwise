@@ -1,10 +1,12 @@
-import Groq from "groq-sdk";
 import { NextResponse } from "next/server";
-
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+import { groq } from "../_lib/groq";
+import { budgetRequestSchema, parseRequestBody } from "../_lib/request";
+import { budgetResponseSchema, invalidAiResponse, parseAiJson } from "../_lib/ai-response";
 
 export async function POST(req: Request) {
-  const { departure, destination, budget, days, flightClass, accommodation, foodStyle, transport } = await req.json();
+  const parsed = await parseRequestBody(req, budgetRequestSchema);
+  if ("response" in parsed) return parsed.response;
+  const { departure, destination, budget, days, flightClass, accommodation, foodStyle, transport } = parsed.data;
 
   const prompt = `You are a travel budget expert. Calculate a detailed budget for a trip from "${departure}" to "${destination}" for ${days} days, budget $${budget} USD.
 
@@ -80,8 +82,9 @@ All amounts USD integers. remaining = totalBudget - totalEstimated. isEnough = r
       max_tokens: 1800,
       temperature: 0.2,
     });
-    const text = completion.choices[0].message.content!.replace(/```json|```/g, "").trim();
-    return NextResponse.json(JSON.parse(text));
+    const result = parseAiJson(completion.choices[0].message.content, budgetResponseSchema);
+    if (!result.success) return invalidAiResponse();
+    return NextResponse.json(result.data);
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Failed" }, { status: 500 });

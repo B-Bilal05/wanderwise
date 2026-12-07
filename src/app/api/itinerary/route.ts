@@ -1,10 +1,12 @@
-import Groq from "groq-sdk";
 import { NextResponse } from "next/server";
-
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+import { groq } from "../_lib/groq";
+import { itineraryRequestSchema, parseRequestBody } from "../_lib/request";
+import { invalidAiResponse, itineraryResponseSchema, parseAiJson } from "../_lib/ai-response";
 
 export async function POST(req: Request) {
-  const { city, days, budget, interests, level } = await req.json();
+  const parsed = await parseRequestBody(req, itineraryRequestSchema);
+  if ("response" in parsed) return parsed.response;
+  const { city, days, budget, interests, level } = parsed.data;
 
   const prompt = `Travel planner: Generate a ${days}-day itinerary for ${city}.
 Budget: ${level} (~$${budget}/day). Interests: ${interests.join(', ')}.
@@ -27,16 +29,9 @@ Rules:
       temperature: 0.3,
     });
 
-    let text = completion.choices[0].message.content!
-      .replace(/```json|```/g, "")
-      .replace(/[\u0000-\u001F\u007F]/g, " ")
-      .trim();
-
-    const start = text.indexOf('{');
-    const end = text.lastIndexOf('}');
-    if (start !== -1 && end !== -1) text = text.slice(start, end + 1);
-
-    return NextResponse.json(JSON.parse(text));
+    const result = parseAiJson(completion.choices[0].message.content, itineraryResponseSchema);
+    if (!result.success || result.data.days !== days || result.data.itinerary.length !== days) return invalidAiResponse();
+    return NextResponse.json(result.data);
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Failed" }, { status: 500 });

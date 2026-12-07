@@ -1,10 +1,12 @@
-import Groq from "groq-sdk";
 import { NextResponse } from "next/server";
-
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+import { groq } from "../_lib/groq";
+import { destinationRequestSchema, parseRequestBody } from "../_lib/request";
+import { destinationResponseSchema, invalidAiResponse, parseAiJson } from "../_lib/ai-response";
 
 export async function POST(req: Request) {
-  const { destination, lang = 'English' } = await req.json();
+  const parsed = await parseRequestBody(req, destinationRequestSchema);
+  if ("response" in parsed) return parsed.response;
+  const { destination, lang = "English" } = parsed.data;
 
   const prompt = `You are an expert travel writer. Write rich, detailed travel content in ${lang} for: "${destination}".
 Return ONLY a valid JSON object. No markdown, no backticks, no trailing commas.
@@ -55,16 +57,9 @@ Content rules:
       temperature: 0.4,
     });
 
-    let text = completion.choices[0].message.content!
-      .replace(/```json|```/g, "")
-      .replace(/[\u0000-\u001F\u007F]/g, " ")
-      .trim();
-
-    const start = text.indexOf('{');
-    const end = text.lastIndexOf('}');
-    if (start !== -1 && end !== -1) text = text.slice(start, end + 1);
-
-    return NextResponse.json(JSON.parse(text));
+    const result = parseAiJson(completion.choices[0].message.content, destinationResponseSchema);
+    if (!result.success) return invalidAiResponse();
+    return NextResponse.json(result.data);
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Failed" }, { status: 500 });

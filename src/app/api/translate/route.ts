@@ -1,10 +1,12 @@
-import Groq from "groq-sdk";
 import { NextResponse } from "next/server";
-
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+import { groq } from "../_lib/groq";
+import { parseRequestBody, translateRequestSchema } from "../_lib/request";
+import { invalidAiResponse, parseAiJson, translationResponseSchema } from "../_lib/ai-response";
 
 export async function POST(req: Request) {
-  const { data, targetLang, targetLangName } = await req.json();
+  const parsed = await parseRequestBody(req, translateRequestSchema);
+  if ("response" in parsed) return parsed.response;
+  const { data, targetLangName } = parsed.data;
 
   const prompt = `Translate the following travel data fields to ${targetLangName}.
 Translate ONLY these text fields: overview, aiAdvice, visaInfo, bestSeason, safetyLevel, places descriptions, tips titles and texts.
@@ -21,8 +23,9 @@ ${JSON.stringify(data)}`;
       max_tokens: 2000,
       temperature: 0.1,
     });
-    const text = completion.choices[0].message.content!.replace(/```json|```/g, "").trim();
-    return NextResponse.json(JSON.parse(text));
+    const result = parseAiJson(completion.choices[0].message.content, translationResponseSchema);
+    if (!result.success) return invalidAiResponse();
+    return NextResponse.json(result.data);
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Failed" }, { status: 500 });

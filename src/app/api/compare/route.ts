@@ -1,10 +1,12 @@
-import Groq from "groq-sdk";
 import { NextResponse } from "next/server";
-
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+import { groq } from "../_lib/groq";
+import { compareRequestSchema, parseRequestBody } from "../_lib/request";
+import { compareResponseSchema, invalidAiResponse, parseAiJson } from "../_lib/ai-response";
 
 export async function POST(req: Request) {
-  const { city1, city2 } = await req.json();
+  const parsed = await parseRequestBody(req, compareRequestSchema);
+  if ("response" in parsed) return parsed.response;
+  const { city1, city2 } = parsed.data;
 
   const prompt = `You are a travel expert API. Compare: "${city1}" vs "${city2}".
 Return ONLY raw JSON, no markdown, no backticks.
@@ -48,10 +50,9 @@ Rules: budgetPerDay as integer USD, rating out of 10 as integer, exactly 3 highl
       temperature: 0.3,
     });
 
-    const text = completion.choices[0].message.content!
-      .replace(/```json|```/g, "").trim();
-
-    const data = JSON.parse(text);
+    const result = parseAiJson(completion.choices[0].message.content, compareResponseSchema);
+    if (!result.success) return invalidAiResponse();
+    const data = result.data;
 
     // Sécurité : si le flag est une URL, on met un emoji générique
     const cleanFlag = (flag: string) =>
