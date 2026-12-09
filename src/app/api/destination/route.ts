@@ -89,7 +89,7 @@ Content rules:
     return NextResponse.json(data);
   } catch (error) {
     const status = (error as { status?: number }).status;
-    console.error("destination error:", status, (error as Error).message);
+    console.error("destination error:", status, (error as Error).message, (error as { cause?: unknown }).cause);
     if (status === 429) {
       const retryAfter = (error as { headers?: Headers }).headers?.get?.("retry-after") ?? "20";
       return NextResponse.json(
