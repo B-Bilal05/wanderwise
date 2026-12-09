@@ -36,13 +36,15 @@ export async function GET(request: Request) {
   const url = new URL("https://api.openweathermap.org/data/2.5/weather");
   url.search = new URLSearchParams({ lat: String(lat), lon: String(lon), appid: apiKey, units: "metric" }).toString();
 
-  try {
+    try {
     const response = await fetch(url, { signal: AbortSignal.timeout(8_000), next: { revalidate: 600 } });
     if (!response.ok) {
+      console.error("[weather] OpenWeather a répondu", response.status, await response.text().catch(() => ""));
       return NextResponse.json({ error: "Météo indisponible." }, { status: 502 });
     }
     const result = weatherResponseSchema.safeParse(await response.json());
     if (!result.success) {
+      console.error("[weather] schéma invalide", result.error.issues);
       return NextResponse.json({ error: "Réponse météo invalide." }, { status: 502 });
     }
 
@@ -56,7 +58,8 @@ export async function GET(request: Request) {
       wind: Math.round(weather.wind.speed * 3.6),
       city: weather.name,
     }, { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=300" } });
-  } catch {
+  } catch (error) {
+    console.error("[weather] échec du fetch :", error);
     return NextResponse.json({ error: "Météo indisponible." }, { status: 502 });
   }
 }
