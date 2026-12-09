@@ -1,4 +1,6 @@
 
+
+[![CI](https://github.com/B-Bilal05/wanderwise/actions/workflows/ci.yml/badge.svg)](https://github.com/B-Bilal05/wanderwise/actions/workflows/ci.yml)
 > Application web full-stack de conseils de voyage intelligente, propulsée par l'IA.
 
 
