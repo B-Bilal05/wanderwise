@@ -25,6 +25,7 @@ Rules:
   try {
     const completion = await groq.chat.completions.create({
       model: GROQ_MODEL,
+      reasoning_effort: "low",
       messages: [{ role: "user", content: prompt }],
       max_tokens: 6000,
       temperature: 0.3,

@@ -14,6 +14,7 @@ export async function POST(req: Request) {
   try {
     const completion = await groq.chat.completions.create({
       model: GROQ_MODEL,
+      reasoning_effort: "low",
       messages: [
         {
           role: "system",

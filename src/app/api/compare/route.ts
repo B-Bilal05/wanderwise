@@ -46,8 +46,9 @@ Rules: budgetPerDay as integer USD, rating out of 10 as integer, exactly 3 highl
   try {
     const completion = await groq.chat.completions.create({
       model: GROQ_MODEL,
+      reasoning_effort: "low",
       messages: [{ role: "user", content: prompt }],
-      max_tokens: 1500,
+      max_tokens: 2500,
       temperature: 0.3,
     });
 

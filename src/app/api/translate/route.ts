@@ -20,8 +20,9 @@ ${JSON.stringify(data)}`;
   try {
     const completion = await groq.chat.completions.create({
       model: GROQ_MODEL,
+      reasoning_effort: "low",
       messages: [{ role: "user", content: prompt }],
-      max_tokens: 2000,
+      max_tokens: 3000,
       temperature: 0.1,
     });
     const result = parseAiJson(completion.choices[0].message.content, translationResponseSchema);

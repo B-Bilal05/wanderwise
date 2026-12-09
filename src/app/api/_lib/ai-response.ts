@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 export function parseAiJson<T extends z.ZodType>(text: string | null | undefined, schema: T) {
-  if (!text) return { success: false as const };
+  if (!text) { console.warn("[ai-json] réponse vide"); return { success: false as const }; }
   const cleaned = text.replace(/```(?:json)?/gi, "").trim();
   const start = cleaned.indexOf("{");
   const end = cleaned.lastIndexOf("}");
@@ -11,8 +11,13 @@ export function parseAiJson<T extends z.ZodType>(text: string | null | undefined
   try {
     const parsed: unknown = JSON.parse(cleaned.slice(start, end + 1));
     const result = schema.safeParse(parsed);
-    return result.success ? { success: true as const, data: result.data } : { success: false as const };
-  } catch {
+    if (!result.success) {
+      console.warn("[ai-json] validation refusée:", result.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.message}`).join(" | "));
+      return { success: false as const };
+    }
+    return { success: true as const, data: result.data };
+  } catch (e) {
+    console.warn("[ai-json] JSON invalide:", (e as Error).message, "| longueur:", text.length, "| fin:", JSON.stringify(text.slice(-60)));
     return { success: false as const };
   }
 }

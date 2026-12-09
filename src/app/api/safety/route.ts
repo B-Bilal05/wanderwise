@@ -20,8 +20,9 @@ Toutes les infos doivent être spécifiques à ${city}, ${country}.`;
   try {
     const completion = await groq.chat.completions.create({
       model: GROQ_MODEL,
+      reasoning_effort: "low",
       messages: [{ role: "user", content: prompt }],
-      max_tokens: 800,
+      max_tokens: 2000,
       temperature: 0.2,
     });
 

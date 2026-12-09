@@ -21,8 +21,9 @@ Règles: 6-10 items par catégorie, items concrets et courts (max 30 chars), 3-4
   try {
     const completion = await groq.chat.completions.create({
       model: GROQ_MODEL,
+      reasoning_effort: "low",
       messages: [{ role: "user", content: prompt }],
-      max_tokens: 1000,
+      max_tokens: 2500,
       temperature: 0.3,
     });
 
