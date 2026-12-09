@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
+      - run: npm run build
+        env:
+          GROQ_API_KEY: ci-dummy-key
+          OPENWEATHER_API_KEY: ci-dummy-key
+          GROQ_MODEL: openai/gpt-oss-120b
