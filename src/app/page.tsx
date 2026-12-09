@@ -6,6 +6,9 @@ import { useFavorites } from './hooks/useFavorites';
 import { useUserProfile } from './hooks/useUserProfile';
 import RecommendationSection from './components/RecommendationSection';
 import { useLang, LANGUAGES } from './context/LanguageContext';
+import Link from 'next/link';
+import CityHero from './components/CityHero';
+import CityTile, { PlacePhoto } from './components/CityTile';
 
 const Weather = dynamic(() => import('./components/Weather'), { ssr: false });
 const MapView = dynamic(() => import('./components/MapView'), { ssr: false });
@@ -116,14 +119,14 @@ function HomeContent() {
     <div style={{ fontFamily: "'Segoe UI', system-ui, sans-serif", minHeight: '100vh', background: '#f1f5f9' }} dir={dir}>
 
       {/* NAVBAR */}
-      <div style={{ background: '#0a1628', padding: '10px 2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, zIndex: 100, boxShadow: '0 2px 12px rgba(0,0,0,0.3)' }}>
+      <div style={{ background: '#0a1628', padding: '10px 1.2rem', display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, zIndex: 100, boxShadow: '0 2px 12px rgba(0,0,0,0.3)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span style={{ fontSize: '18px' }}>🌍</span>
           <span style={{ color: '#d4af37', fontWeight: 700, fontSize: '15px' }}>WanderWise</span>
         </div>
-        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
           {[['/', t.nav_explore], ['/compare', t.nav_compare], ['/favorites', t.nav_favorites], ['/budget-planner', t.nav_budget], ['/itinerary', t.nav_itinerary], ['/packer', '🎒 Packer'], ['/chatbot', t.nav_chatbot]].map(([href, label]) => (
-            <a key={href} href={href} style={{ color: 'rgba(255,255,255,0.6)', fontSize: '11px', textDecoration: 'none', border: '1px solid rgba(255,255,255,0.15)', padding: '5px 10px', borderRadius: '20px' }}>{label}</a>
+            <Link key={href} href={href} style={{ color: 'rgba(255,255,255,0.92)', fontSize: '13px', textDecoration: 'none', border: '1px solid rgba(255,255,255,0.35)', padding: '6px 12px', borderRadius: '20px', whiteSpace: 'nowrap' }}>{label}</Link>
           ))}
 
           {/* LANGUAGE SELECTOR */}
@@ -148,13 +151,13 @@ function HomeContent() {
 
       {/* HERO */}
       <div style={{ background: 'linear-gradient(135deg,#0a1628,#1a3a5c,#0f2744)', padding: '3.5rem 1.5rem 4rem', textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
-        <div style={{ display: 'inline-block', background: 'rgba(212,175,55,0.12)', border: '1px solid rgba(212,175,55,0.35)', color: '#d4af37', fontSize: '10px', letterSpacing: '3px', textTransform: 'uppercase', padding: '5px 16px', borderRadius: '20px', marginBottom: '1.2rem' }}>
+        <div style={{ display: 'inline-block', background: 'rgba(212,175,55,0.12)', border: '1px solid rgba(212,175,55,0.35)', color: '#d4af37', fontSize: '12px', letterSpacing: '3px', textTransform: 'uppercase', padding: '5px 16px', borderRadius: '20px', marginBottom: '1.2rem' }}>
           AI Travel Advisor
         </div>
         <h1 style={{ color: '#fff', fontSize: '2.6rem', fontWeight: 800, marginBottom: '.5rem', lineHeight: 1.2 }}>
           {t.hero_title} <span style={{ color: '#d4af37', fontStyle: 'italic', fontWeight: 400 }}>{t.hero_italic}</span>
         </h1>
-        <p style={{ color: 'rgba(255,255,255,0.5)', marginBottom: '2rem', fontSize: '14px' }}>{t.tagline}</p>
+        <p style={{ color: 'rgba(255,255,255,0.88)', marginBottom: '2rem', fontSize: '16px' }}>{t.tagline}</p>
         <div style={{ maxWidth: '520px', margin: '0 auto', display: 'flex', gap: '8px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '6px 6px 6px 16px' }}>
           <input value={query} onChange={e => setQuery(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && search(query)}
@@ -165,13 +168,8 @@ function HomeContent() {
             {loading ? '...' : t.explore}
           </button>
         </div>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center', marginTop: '1.2rem' }}>
-          {POPULAR.map(p => (
-            <span key={p} onClick={() => { setQuery(p); search(p); }}
-              style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.65)', fontSize: '11px', padding: '5px 14px', borderRadius: '20px', cursor: 'pointer' }}>
-              {p}
-            </span>
-          ))}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(110px,1fr))', gap: '10px', maxWidth: '640px', margin: '1.4rem auto 0' }}>
+          {POPULAR.map(p => (<CityTile key={p} city={p} onPick={() => { setQuery(p); search(p); }} />))}
         </div>
       </div>
 
@@ -188,12 +186,18 @@ function HomeContent() {
 
         {data && (
           <div style={{ background: '#fff', borderRadius: '20px', boxShadow: '0 4px 32px rgba(0,0,0,0.08)', overflow: 'hidden' }}>
+            <div style={{ background: '#0a1628', padding: '10px 14px' }}>
+              <button type="button" onClick={() => { setData(null); setError(''); lastDestRef.current = ''; window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                style={{ background: '#d4af37', color: '#0a1628', border: 'none', borderRadius: '20px', padding: '8px 16px', fontSize: '14px', fontWeight: 700, cursor: 'pointer' }}>
+                ← {lang === 'fr' ? 'Retour' : lang === 'ar' ? 'رجوع' : 'Back'}
+              </button>
+            </div>
+            <CityHero city={data.city} />
             <div style={{ background: 'linear-gradient(135deg,#0a1628,#1e3a5f)', padding: '1.8rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div>
                   <div style={{ fontSize: '2.8rem', marginBottom: '6px' }}>{data.flag}</div>
-                  <h2 style={{ fontSize: '2rem', fontWeight: 800, margin: 0, color: '#fff' }}>{data.city}</h2>
-                  <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: '13px', margin: '3px 0 0' }}>{data.country}</p>
+                  <p style={{ color: 'rgba(255,255,255,0.92)', fontSize: '18px', fontWeight: 600, margin: '3px 0 0' }}>{data.country}</p>
                 </div>
                 <button onClick={toggleFavorite}
                   style={{ background: isFavorite(data.city) ? 'rgba(220,38,38,0.15)' : 'rgba(255,255,255,0.08)', border: isFavorite(data.city) ? '1px solid rgba(220,38,38,0.3)' : '1px solid rgba(255,255,255,0.15)', borderRadius: '10px', padding: '8px 14px', cursor: 'pointer', fontSize: '16px' }}>
@@ -202,17 +206,17 @@ function HomeContent() {
               </div>
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '1rem' }}>
                 {[[`💰`, `${t.currency}: ${data.currency}`], [`🗣`, `${t.language}: ${data.language}`], [`🕐`, `${t.timezone}: ${data.timezone}`], [`📅`, `${t.bestTime}: ${data.bestSeason}`]].map(([icon, v]) => (
-                  <div key={v} style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', fontSize: '11px', padding: '4px 12px', borderRadius: '20px', color: 'rgba(255,255,255,0.75)' }}>{icon} {v}</div>
+                  <div key={v} style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', fontSize: '13px', padding: '5px 13px', borderRadius: '20px', color: 'rgba(255,255,255,0.92)' }}>{icon} {v}</div>
                 ))}
-                <div style={{ background: safetyColor(data.safetyLevel), fontSize: '11px', padding: '4px 12px', borderRadius: '20px', color: safetyText(data.safetyLevel), fontWeight: 600 }}>🛡 {data.safetyLevel}</div>
-                <div style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', fontSize: '11px', padding: '4px 12px', borderRadius: '20px', color: 'rgba(255,255,255,0.75)' }}>✈️ {data.visaInfo}</div>
+                <div style={{ background: safetyColor(data.safetyLevel), fontSize: '13px', padding: '5px 13px', borderRadius: '20px', color: safetyText(data.safetyLevel), fontWeight: 600 }}>🛡 {data.safetyLevel}</div>
+                <div style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', fontSize: '13px', padding: '5px 13px', borderRadius: '20px', color: 'rgba(255,255,255,0.92)' }}>✈️ {data.visaInfo}</div>
               </div>
             </div>
 
             <div style={{ display: 'flex', borderBottom: '1px solid #f1f5f9', overflowX: 'auto', background: '#fafafa' }}>
               {(['overview','places','budget','tips','ai'] as const).map(tabKey => (
                 <div key={tabKey} onClick={() => setTab(tabKey)}
-                  style={{ padding: '12px 18px', fontSize: '12px', cursor: 'pointer', whiteSpace: 'nowrap', borderBottom: tab === tabKey ? '2px solid #d4af37' : '2px solid transparent', color: tab === tabKey ? '#d4af37' : '#64748b', fontWeight: tab === tabKey ? 700 : 400 }}>
+                  style={{ padding: '12px 18px', fontSize: '14px', cursor: 'pointer', whiteSpace: 'nowrap', borderBottom: tab === tabKey ? '2px solid #d4af37' : '2px solid transparent', color: tab === tabKey ? '#d4af37' : '#64748b', fontWeight: tab === tabKey ? 700 : 400 }}>
                   {t[tabKey]}
                 </div>
               ))}
@@ -226,18 +230,18 @@ function HomeContent() {
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: '10px', marginBottom: '1.2rem' }}>
                     {data.places.slice(0,3).map(p => (
                       <div key={p.name} style={{ background: 'linear-gradient(135deg,#f8fafc,#f1f5f9)', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px', cursor: 'pointer' }} onClick={() => setTab('places')}>
-                        <div style={{ fontSize: '10px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>📍 {t.topSpot}</div>
+                        <div style={{ fontSize: '12px', color: '#64748b', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>📍 {t.topSpot}</div>
                         <div style={{ fontSize: '13px', fontWeight: 600 }}>{p.name}</div>
                         <div style={{ fontSize: '11px', color: '#d4af37', marginTop: '4px' }}>{p.entryFee}</div>
                       </div>
                     ))}
                     <div style={{ background: 'linear-gradient(135deg,#0a1628,#1e3a5f)', borderRadius: '12px', padding: '14px' }}>
-                      <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>💰 {t.fromDay}</div>
+                      <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.8)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>💰 {t.fromDay}</div>
                       <div style={{ fontSize: '20px', fontWeight: 800, color: '#d4af37' }}>${data.budget.budget.daily}</div>
                     </div>
                   </div>
                   <div style={{ background: 'linear-gradient(135deg,rgba(10,22,40,0.03),rgba(212,175,55,0.06))', border: '1px solid rgba(212,175,55,0.25)', borderRadius: '12px', padding: '1.2rem' }}>
-                    <div style={{ fontSize: '10px', color: '#d4af37', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '10px', fontWeight: 700 }}>{t.aiInsight}</div>
+                    <div style={{ fontSize: '12px', color: '#d4af37', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '10px', fontWeight: 700 }}>{t.aiInsight}</div>
                     <p style={{ fontSize: '13px', lineHeight: 1.9, color: '#475569', margin: 0 }}>{data.aiAdvice}</p>
                   </div>
                 </div>
@@ -250,12 +254,12 @@ function HomeContent() {
                       <MapView center={[data.cityLat, data.cityLng]} places={data.places.filter(p => p.lat && p.lng).map(p => ({ name: p.name, lat: p.lat!, lng: p.lng! }))} />
                     </div>
                   )}
-                  {data.places.map((p, i) => (
+                  {data.places.map((p) => (
                     <div key={p.name} style={{ background: '#fafafa', border: '1px solid #f1f5f9', borderRadius: '12px', padding: '1rem 1.2rem', marginBottom: '10px', display: 'flex', gap: '12px' }}>
-                      <div style={{ width: '32px', height: '32px', background: 'linear-gradient(135deg,#0a1628,#1e3a5f)', color: '#d4af37', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 700, flexShrink: 0 }}>{i+1}</div>
+                      <PlacePhoto query={`${p.name} ${data.city}`} />
                       <div style={{ flex: 1 }}>
                         <div style={{ fontWeight: 700, fontSize: '14px', marginBottom: '4px' }}>{p.name}</div>
-                        <div style={{ fontSize: '12px', color: '#64748b', lineHeight: 1.7, marginBottom: '8px' }}>{p.description}</div>
+                        <div style={{ fontSize: '14px', color: '#64748b', lineHeight: 1.7, marginBottom: '8px' }}>{p.description}</div>
                         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                           <span style={{ background: '#f1f5f9', fontSize: '11px', padding: '3px 10px', borderRadius: '20px', color: '#475569' }}>{p.category}</span>
                           <span style={{ background: '#f1f5f9', fontSize: '11px', padding: '3px 10px', borderRadius: '20px', color: '#475569' }}>⏱ {p.duration}</span>
@@ -282,7 +286,7 @@ function HomeContent() {
                           <div style={{ flex: 1, height: '8px', background: '#e2e8f0', borderRadius: '4px', overflow: 'hidden' }}>
                             <div style={{ width: `${pct}%`, height: '100%', background: colors[i], borderRadius: '4px' }} />
                           </div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, minWidth: '70px', textAlign: 'right' }}>${tv.daily}<span style={{ fontSize: '10px', color: '#94a3b8', fontWeight: 400 }}>/j</span></div>
+                          <div style={{ fontSize: '15px', fontWeight: 700, minWidth: '70px', textAlign: 'right' }}>${tv.daily}<span style={{ fontSize: '12px', color: '#64748b', fontWeight: 400 }}>/j</span></div>
                         </div>
                       );
                     })}
@@ -306,7 +310,7 @@ function HomeContent() {
                       <div style={{ width: '32px', height: '32px', background: tipColor(tip.type), borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', flexShrink: 0 }}>{tipIcon(tip.type)}</div>
                       <div>
                         <div style={{ fontWeight: 700, fontSize: '13px', marginBottom: '4px' }}>{tip.title}</div>
-                        <div style={{ fontSize: '12px', color: '#475569', lineHeight: 1.7 }}>{tip.text}</div>
+                        <div style={{ fontSize: '14px', color: '#475569', lineHeight: 1.7 }}>{tip.text}</div>
                       </div>
                     </div>
                   ))}
@@ -316,10 +320,10 @@ function HomeContent() {
               {tab === 'ai' && (
                 <div>
                   <div style={{ background: 'linear-gradient(135deg,#0a1628,#1e3a5f)', borderRadius: '14px', padding: '1.5rem', marginBottom: '1rem' }}>
-                    <div style={{ fontSize: '10px', color: '#d4af37', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '12px', fontWeight: 700 }}>{t.aiPowered}</div>
+                    <div style={{ fontSize: '12px', color: '#d4af37', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '12px', fontWeight: 700 }}>{t.aiPowered}</div>
                     <p style={{ fontSize: '14px', lineHeight: 1.9, color: 'rgba(255,255,255,0.8)', margin: 0 }}>{data.aiAdvice}</p>
                   </div>
-                  <p style={{ fontSize: '11px', color: '#94a3b8', textAlign: 'center' }}>{t.poweredBy}</p>
+                  <p style={{ fontSize: '11px', color: '#64748b', textAlign: 'center' }}>{t.poweredBy}</p>
                 </div>
               )}
             </div>

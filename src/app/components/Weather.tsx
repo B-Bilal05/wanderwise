@@ -25,7 +25,7 @@ export default function Weather({ lat, lng }: { lat: number; lng: number; city: 
       })
       .then(setWeather)
       .catch(error => {
-        if (error instanceof Error && error.name === 'AbortError') return;
+        if (controller.signal.aborted || error?.name === 'AbortError') return;
         setError('Météo indisponible');
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -47,6 +47,7 @@ export default function Weather({ lat, lng }: { lat: number; lng: number; city: 
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`https://openweathermap.org/img/wn/${weather.icon}@2x.png`} alt="" style={{ width: '52px', height: '52px' }} />
           <div>
             <div style={{ fontSize: '2rem', fontWeight: 700, lineHeight: 1 }}>{weather.temp}°C</div>
