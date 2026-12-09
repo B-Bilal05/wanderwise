@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useFavorites } from './hooks/useFavorites';
@@ -33,46 +33,72 @@ function HomeContent() {
   const [data, setData] = useState<DestData | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>('overview');
-  const [lastDestination, setLastDestination] = useState('');
   const [showLangMenu, setShowLangMenu] = useState(false);
   const { addFavorite, removeFavorite, isFavorite } = useFavorites();
   const { recordAction } = useUserProfile();
 
+  const abortRef = useRef<AbortController | null>(null);
+  const inflightKeyRef = useRef('');
+  const lastDestRef = useRef('');
+  const prevLangRef = useRef(lang);
+
   const search = async (dest: string, forceLang?: string, trackView = true) => {
-    if (!dest.trim()) return;
-    setLastDestination(dest);
+    const name = dest.trim();
+    if (!name) return;
+    const requestLang = forceLang || apiLang;
+    const key = `${name.toLowerCase()}|${requestLang}`;
+    if (inflightKeyRef.current === key) return;
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    inflightKeyRef.current = key;
+    lastDestRef.current = name;
+
     setLoading(true); setError(''); setData(null);
     try {
       const res = await fetch('/api/destination', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ destination: dest, lang: forceLang || apiLang }),
+        body: JSON.stringify({ destination: name, lang: requestLang }),
+        signal: controller.signal,
       });
-      if (!res.ok) throw new Error('API error');
+      if (!res.ok) {
+        const retry = res.headers.get('Retry-After');
+        setError(res.status === 429 && retry ? `${t.error} (${retry}s)` : t.error);
+        return;
+      }
       const result: DestData = await res.json();
       setData(result); setTab('overview');
       if (trackView) recordAction(result.city, 'view');
-    } catch { setError(t.error); }
-    finally { setLoading(false); }
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return;
+      setError(t.error);
+    } finally {
+      if (abortRef.current === controller) {
+        inflightKeyRef.current = '';
+        setLoading(false);
+      }
+    }
   };
 
-  useEffect(() => {
-    const city = searchParams.get('city');
-    if (city) {
-      const timer = window.setTimeout(() => { setQuery(city); search(city); }, 0);
-      return () => window.clearTimeout(timer);
-    }
-    return undefined;
-  }, [searchParams]);
+  const searchRef = useRef(search);
+  useEffect(() => { searchRef.current = search; });
 
-  // Re-fetch when language changes and we have a destination
+  const cityParam = searchParams.get('city');
   useEffect(() => {
-    if (lastDestination) {
-      const timer = window.setTimeout(() => search(lastDestination, undefined, false), 0);
-      return () => window.clearTimeout(timer);
-    }
-    return undefined;
-  }, [lang, lastDestination]);
+    if (!cityParam) return undefined;
+    const timer = window.setTimeout(() => { setQuery(cityParam); searchRef.current(cityParam); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [cityParam]);
+
+  useEffect(() => {
+    if (prevLangRef.current === lang) return undefined;
+    prevLangRef.current = lang;
+    if (!lastDestRef.current) return undefined;
+    const timer = window.setTimeout(() => searchRef.current(lastDestRef.current, undefined, false), 0);
+    return () => window.clearTimeout(timer);
+  }, [lang]);
 
   const toggleFavorite = () => {
     if (!data) return;

@@ -1,7 +1,26 @@
+import { GROQ_MODEL } from "../_lib/model";
 import { NextResponse } from "next/server";
 import { groq } from "../_lib/groq";
 import { destinationRequestSchema, parseRequestBody } from "../_lib/request";
 import { destinationResponseSchema, invalidAiResponse, parseAiJson } from "../_lib/ai-response";
+
+async function generate(prompt: string) {
+  const completion = await groq.chat.completions.create({
+    model: GROQ_MODEL,
+    messages: [{ role: "user", content: prompt }],
+    max_tokens: 2500,
+    temperature: 0.4,
+  });
+  const result = parseAiJson(completion.choices[0].message.content, destinationResponseSchema);
+  return result.success ? result.data : null;
+}
+
+type DestinationResult = NonNullable<Awaited<ReturnType<typeof generate>>>;
+
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const CACHE_MAX = 100;
+const cache = new Map<string, { expires: number; data: DestinationResult }>();
+const inflight = new Map<string, Promise<DestinationResult | null>>();
 
 export async function POST(req: Request) {
   const parsed = await parseRequestBody(req, destinationRequestSchema);
@@ -49,19 +68,34 @@ Content rules:
 }
 5 places, 4 tips, all budget numbers as integers in USD. ALL content in ${lang}.`;
 
-  try {
-    const completion = await groq.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
-      messages: [{ role: "user", content: prompt }],
-      max_tokens: 3000,
-      temperature: 0.4,
-    });
+  const key = `${destination.trim().toLowerCase()}|${lang}`;
+  const hit = cache.get(key);
+  if (hit && hit.expires > Date.now()) {
+    return NextResponse.json(hit.data, { headers: { "X-Cache": "HIT" } });
+  }
 
-    const result = parseAiJson(completion.choices[0].message.content, destinationResponseSchema);
-    if (!result.success) return invalidAiResponse();
-    return NextResponse.json(result.data);
+  try {
+    let pending = inflight.get(key);
+    if (!pending) {
+      pending = generate(prompt).finally(() => inflight.delete(key));
+      inflight.set(key, pending);
+    }
+    const data = await pending;
+    if (!data) return invalidAiResponse();
+
+    if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
+    cache.set(key, { expires: Date.now() + CACHE_TTL_MS, data });
+    return NextResponse.json(data);
   } catch (error) {
-    console.error(error);
+    const status = (error as { status?: number }).status;
+    console.error("destination error:", status, (error as Error).message);
+    if (status === 429) {
+      const retryAfter = (error as { headers?: Headers }).headers?.get?.("retry-after") ?? "20";
+      return NextResponse.json(
+        { error: "rate_limited" },
+        { status: 429, headers: { "Retry-After": retryAfter } },
+      );
+    }
     return NextResponse.json({ error: "Failed" }, { status: 500 });
   }
 }

@@ -1,3 +1,4 @@
+import { GROQ_MODEL } from "../_lib/model";
 import { NextResponse } from "next/server";
 import { groq } from "../_lib/groq";
 import { budgetRequestSchema, parseRequestBody } from "../_lib/request";
@@ -77,7 +78,7 @@ All amounts USD integers. remaining = totalBudget - totalEstimated. isEnough = r
 
   try {
     const completion = await groq.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
+      model: GROQ_MODEL,
       messages: [{ role: "user", content: prompt }],
       max_tokens: 1800,
       temperature: 0.2,

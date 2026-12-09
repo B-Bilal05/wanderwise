@@ -21,20 +21,22 @@ export function invalidAiResponse() {
   return NextResponse.json({ error: "Réponse IA invalide. Réessaie." }, { status: 502 });
 }
 
-const shortString = z.string().trim().min(1).max(500);
+const shortString = z.string().trim().min(1).max(1000);
 const textArray = z.array(shortString).min(1).max(30);
 const money = z.number().finite().min(0).max(10_000_000);
 const budgetTier = z.object({ daily: money, hotel: money, food: money, transport: money });
 
+const longString = z.string().min(1).max(1500);
+
 export const destinationResponseSchema = z.object({
   city: shortString, country: shortString, flag: shortString, currency: shortString,
-  language: shortString, timezone: shortString, bestSeason: shortString,
-  overview: shortString, safetyLevel: shortString, visaInfo: shortString,
+  language: shortString, timezone: shortString, bestSeason: longString,
+  overview: longString, safetyLevel: shortString, visaInfo: longString,
   cityLat: z.number().finite().min(-90).max(90), cityLng: z.number().finite().min(-180).max(180),
-  places: z.array(z.object({ name: shortString, description: shortString, category: shortString, entryFee: shortString, duration: shortString, lat: z.number().finite().min(-90).max(90), lng: z.number().finite().min(-180).max(180) })).min(1).max(20),
+  places: z.array(z.object({ name: shortString, description: longString, category: shortString, entryFee: shortString, duration: shortString, lat: z.number().finite().min(-90).max(90), lng: z.number().finite().min(-180).max(180) })).min(1).max(20),
   budget: z.object({ budget: budgetTier, mid: budgetTier, luxury: budgetTier }),
-  tips: z.array(z.object({ type: z.enum(["info", "warn", "ok"]), title: shortString, text: shortString })).min(1).max(20),
-  aiAdvice: shortString,
+  tips: z.array(z.object({ type: z.enum(["info", "warn", "ok"]), title: shortString, text: longString })).min(1).max(20),
+  aiAdvice: longString,
 });
 
 const cityComparison = z.object({

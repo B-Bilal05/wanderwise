@@ -1,3 +1,4 @@
+import { GROQ_MODEL } from "../_lib/model";
 import { NextResponse } from "next/server";
 import { groq } from "../_lib/groq";
 import { compareRequestSchema, parseRequestBody } from "../_lib/request";
@@ -44,7 +45,7 @@ Rules: budgetPerDay as integer USD, rating out of 10 as integer, exactly 3 highl
 
   try {
     const completion = await groq.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
+      model: GROQ_MODEL,
       messages: [{ role: "user", content: prompt }],
       max_tokens: 1500,
       temperature: 0.3,

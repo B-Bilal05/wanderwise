@@ -1,3 +1,4 @@
+import { GROQ_MODEL } from "../_lib/model";
 import { NextResponse } from "next/server";
 import { groq } from "../_lib/groq";
 import { parseRequestBody, translateRequestSchema } from "../_lib/request";
@@ -18,7 +19,7 @@ ${JSON.stringify(data)}`;
 
   try {
     const completion = await groq.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
+      model: GROQ_MODEL,
       messages: [{ role: "user", content: prompt }],
       max_tokens: 2000,
       temperature: 0.1,

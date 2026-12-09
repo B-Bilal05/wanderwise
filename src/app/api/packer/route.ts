@@ -1,3 +1,4 @@
+import { GROQ_MODEL } from "../_lib/model";
 import { NextResponse } from "next/server";
 import { groq } from "../_lib/groq";
 import { packerRequestSchema, parseRequestBody } from "../_lib/request";
@@ -19,7 +20,7 @@ Règles: 6-10 items par catégorie, items concrets et courts (max 30 chars), 3-4
 
   try {
     const completion = await groq.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
+      model: GROQ_MODEL,
       messages: [{ role: "user", content: prompt }],
       max_tokens: 1000,
       temperature: 0.3,
